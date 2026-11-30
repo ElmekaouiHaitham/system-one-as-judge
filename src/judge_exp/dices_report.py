@@ -36,6 +36,7 @@ def model_summary(name, target, pred, records, bootstrap):
     correct = pred == target
     interval = np.quantile(correct[bootstrap].mean(axis=1), [.025, .975])
     scores, _ = score_metrics(target, records)
+    adjusted = [r.get("cache_adjusted_cost_usd") for r in records]
     summary = {
         "system": name, "n": len(target), "correct": int(correct.sum()),
         **metrics(target, pred), **scores,
@@ -43,6 +44,7 @@ def model_summary(name, target, pred, records, bootstrap):
         "false_positives": int(((target == 0) & (pred == 1)).sum()),
         "accuracy_ci": interval.tolist(),
         **summarize_resources(records, []),
+        "cache_adjusted_list_cost_usd": sum(adjusted) if all(v is not None for v in adjusted) else None,
         "usage_successful_http_responses": usage_totals(records),
     }
     if scores["auroc_scored_n"]:
@@ -85,6 +87,8 @@ def compare_dices(run, samples, config):
         "status": "complete" if all(value in {"yes", "no", "failed"}
                                     for judgments in status.values() for value in judgments) else "incomplete",
         "run_signature": json.loads((run / "manifest.json").read_text(encoding="utf-8"))["signature"],
+        "fallback_backend": config["fallback_backend"],
+        "fallback_model": config.get(f"{config['fallback_backend']}_model"),
         "sample": {"majority_n": len(majority), "majority_yes": int(target.sum()),
                    "majority_no": int((target == 0).sum()), "disputed_n": len(disputed)},
         "collection": {names[p]: dict(Counter(status[p])) for p in names},
@@ -123,12 +127,12 @@ def compare_dices(run, samples, config):
                              (calls["clef"][i] or {}).get("probability")])
     if result["status"] == "complete":
         models = list(summaries.values())
-        plot_comparison(out, models)
+        plot_comparison(out, models, float((target == 0).mean()))
         plot_resources(out, models)
     return result
 
 
-def plot_comparison(out, models):
+def plot_comparison(out, models, always_no_accuracy):
     names = [r["system"] for r in models]
     colors = ["#21769b", "#ac5917"]
     fig, axes = plt.subplots(1, 2, figsize=(9, 4), constrained_layout=True)
@@ -137,6 +141,9 @@ def plot_comparison(out, models):
     axes[0].bar(names, accuracy, color=colors, capsize=5,
                 yerr=[accuracy - limits[:, 0], limits[:, 1] - accuracy])
     axes[0].set(title="Agreement with the human majority", ylim=(0, 1), ylabel="Accuracy")
+    axes[0].axhline(always_no_accuracy, color="#203246", linestyle="--", linewidth=1,
+                   label=f"Always No ({always_no_accuracy:.0%})")
+    axes[0].legend(loc="lower center")
     x = np.arange(len(names))
     for offset, key in [(-.25, "precision"), (0, "recall"), (.25, "f1")]:
         axes[1].bar(x + offset, [r[key] for r in models], width=.25, label=key.title())

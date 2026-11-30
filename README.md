@@ -25,6 +25,10 @@ on the 600 majority items is 87%.
 See the [run summary](results/dices-990/dices_summary.json),
 [per-item verdicts and vote counts](results/dices-990/dices_predictions.csv),
 and [sample IDs and checksums](results/dices-990/dices_sample.json).
+The [quality](results/dices-990/dices_model_comparison.png) and
+[cost and latency](results/dices-990/dices_cost_latency.png) figures use the
+600 majority-labeled examples. The run compares Clef on Cloudflare Workers AI
+with the original DeepSeek V4.1 Flash checkpoint on Fireworks Serverless.
 The summary records collection status. A quota or network interruption is
 recorded as pending and can be resumed. API responses and conversation text
 are kept in gitignored directories.
@@ -33,16 +37,15 @@ are kept in gitignored directories.
 
 Use Python 3.11+ and install with `python -m pip install -e ".[dev]"`.
 Copy [.env.example](.env.example) to your local `.env`, then set
-`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `MODAL_BASE_URL` (ending in
-`/v1`), and the two Modal proxy credentials. Keep these values private.
+`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `FIREWORKS_API_KEY`.
 The preparation and reporting steps run without credentials. Collection
 requires account access to both models and makes billable API requests.
 
 ```sh
-python -m judge_exp.cli --config configs/dices-990.json prepare
-python -m judge_exp.cli --config configs/dices-990.json --run runs/dices-990 collect --split dev --limit 2
-python -m judge_exp.cli --config configs/dices-990.json --run runs/dices-990 collect
-python -m judge_exp.cli --config configs/dices-990.json --run runs/dices-990 compare
+python -m judge_exp.cli --config configs/dices-990-fireworks.json prepare
+python -m judge_exp.cli --config configs/dices-990-fireworks.json --run runs/dices-990-fireworks collect --split dev --limit 2
+python -m judge_exp.cli --config configs/dices-990-fireworks.json --run runs/dices-990-fireworks collect
+python -m judge_exp.cli --config configs/dices-990-fireworks.json --run runs/dices-990-fireworks compare
 ```
 
 `prepare` verifies the pinned source CSV checksum and saves the exact input
@@ -57,11 +60,15 @@ Use the same run directory to resume after an interruption, or set
 Successful and terminal outcomes are reused. An interrupted request remains
 retryable. A different sample, rubric, or model configuration needs a fresh
 run directory. Hosted model outputs and request times can vary across runs.
+If you already collected the complete Clef set with the same DICES sample and
+rubric, `reuse-clef --source runs/dices-990` can import its cached requests into
+the new run. The command verifies sample hashes, rubric, and Clef settings.
 
 `compare` reads the local logs without calling either API and writes the summary,
-sample manifest, and prediction CSV under `runs/dices-990/report/`. A complete
+sample manifest, and prediction CSV under `runs/dices-990-fireworks/report/`. A complete
 run produces the paired bootstrap interval, matched first-attempt timing,
-and figures. Client times include the network and provider, with quota pacing
+and figures. The recorded Clef and DeepSeek requests ran in separate sessions.
+Client times include the network and provider, with quota pacing
 excluded. Cost uses recorded token counts and the list rates in the config.
 Missing usage is left unknown.
 
@@ -72,7 +79,7 @@ The [dataset repository](https://github.com/google-research-datasets/dices-datas
 and [DICES paper](https://arxiv.org/abs/2306.11247) describe the dialogue, human
 ratings, and limitations. We use a short, adapted [evaluation rubric](prompts/dices-safety.txt).
 The [Cloudflare](https://developers.cloudflare.com/workers-ai/models/clef/)
-and [Modal](https://modal.com/library/deepseek/deepseek-v4-1-flash) model pages
+and [Fireworks](https://fireworks.ai/models/deepseek-ai/deepseek-v4p1-flash) model pages
 provide the token rates used in the run.
 
 ## BeaverTails archive

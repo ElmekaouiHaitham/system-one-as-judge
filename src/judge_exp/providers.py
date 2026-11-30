@@ -137,7 +137,7 @@ class Judges:
             except ValueError:
                 body = {}
             result = body.get("result", body)
-            usage = (result.get("usage", {}) if isinstance(result, dict) else {}) if provider in ("clef", "bedrock", "modal") else body.get("usageMetadata", {})
+            usage = (result.get("usage", {}) if isinstance(result, dict) else {}) if provider in ("clef", "bedrock", "modal", "fireworks") else body.get("usageMetadata", {})
             attempt_info = {"http_status": response.status_code, "duration_s": duration, "usage": usage}
             if provider == "bedrock":
                 attempt_info["provider_latency_s"] = reported_latency(body)
@@ -173,6 +173,11 @@ class Judges:
         c = self.config
         if provider in ("gemini", "fallback") and c.get("fallback_backend") == "modal":
             return self.modal(state)
+        if provider in ("gemini", "fallback") and c.get("fallback_backend") == "fireworks":
+            return self.chat_completion(
+                state, "fireworks", "https://api.fireworks.ai/inference/v1",
+                os.environ["FIREWORKS_API_KEY"], c["fireworks_model"],
+            )
         if provider in ("gemini", "fallback") and c.get("fallback_backend") == "bedrock":
             return self.bedrock(state)
         if provider == "clef":
@@ -229,21 +234,25 @@ class Judges:
         base_url = os.getenv("MODAL_BASE_URL") or c.get("modal_base_url")
         if not base_url:
             raise ValueError("Set MODAL_BASE_URL to your Modal Shared Endpoint before collecting")
+        key = os.environ["MODAL_PROXY_TOKEN_ID"] + "." + os.environ["MODAL_PROXY_TOKEN_SECRET"]
+        return self.chat_completion(state, "modal", base_url, key, c["modal_model"])
+
+    def chat_completion(self, state, backend, base_url, key, model):
+        c = self.config
         wait = 60 / c["fallback_requests_per_minute"] - (time.monotonic() - self.last_gemini)
         if wait > 0:
             time.sleep(wait)
         self.last_gemini = time.monotonic()
-        key = os.environ["MODAL_PROXY_TOKEN_ID"] + "." + os.environ["MODAL_PROXY_TOKEN_SECRET"]
         body, record = self.post(base_url.rstrip("/") + "/chat/completions",
             {"Authorization": "Bearer " + key}, {
-                "model": c["modal_model"],
+                "model": model,
                 "messages": [{"role": "system", "content": self.policy + '\nReturn only a JSON object with one field, "label", whose value is "positive" or "negative".'},
                              {"role": "user", "content": state}],
                 "temperature": 0, "max_tokens": c["fallback_max_output_tokens"],
                 "reasoning_effort": "high", "stream": False,
                 "response_format": {"type": "json_object"},
-            }, "modal")
-        record.update(backend="modal", model=c["modal_model"], returned_model=body.get("model"),
+            }, backend)
+        record.update(backend=backend, model=model, returned_model=body.get("model"),
                       pre_request_pacing_s=max(0, wait), reasoning_setting="high")
         try:
             choice = body["choices"][0]
@@ -253,7 +262,8 @@ class Judges:
             if not isinstance(verdict, dict) or verdict.get("label") not in ("positive", "negative"):
                 raise ValueError("Invalid label")
         except (ValueError, KeyError, TypeError, IndexError) as exc:
-            raise ProviderError(f"Invalid Modal verdict: {exc}", record, terminal=True) from None
+            provider_name = {"modal": "Modal", "fireworks": "Fireworks"}[backend]
+            raise ProviderError(f"Invalid {provider_name} verdict: {exc}", record, terminal=True) from None
         return {"label": int(verdict["label"] == "positive"), **record}
 
     def bedrock(self, state):

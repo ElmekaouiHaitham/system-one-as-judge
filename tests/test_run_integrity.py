@@ -3,7 +3,7 @@ import json
 import pytest
 
 from judge_exp.common import write_jsonl
-from judge_exp.experiment import bind_run, collect, load_predictions
+from judge_exp.experiment import bind_run, collect, load_predictions, reuse_clef
 
 
 def test_manifest_rejects_changed_rubric_or_data(tmp_path, monkeypatch):
@@ -19,6 +19,29 @@ def test_manifest_rejects_changed_rubric_or_data(tmp_path, monkeypatch):
     write_jsonl(tmp_path / "data" / "prepared" / "test.jsonl", [{"id": "different"}])
     with pytest.raises(ValueError, match="changed"):
         bind_run(run, {"seed": 42}, "rubric")
+
+
+def test_reuse_clef_checks_the_configured_sample_directory(tmp_path, monkeypatch):
+    import judge_exp.experiment as experiment
+    monkeypatch.setattr(experiment, "ROOT", tmp_path)
+    config = {
+        "prepared_data_dir": "data/dices",
+        "clef_model": "model", "clef_request_model": "model",
+        "timeout_seconds": 120, "max_attempts": 3,
+        "prices_usd_per_million": {"clef_input": .24},
+    }
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    for split in ("dev", "test"):
+        write_jsonl(tmp_path / "data" / "dices" / f"{split}.jsonl", [{"id": split}])
+        write_jsonl(source / f"{split}_clef.jsonl", [{"id": split, "status": "ok"}])
+
+    bind_run(source, config, "rubric")
+    bind_run(target, config, "rubric")
+    reuse_clef(target, source, config, "rubric")
+
+    assert load_predictions(target, "dev", "clef") == load_predictions(source, "dev", "clef")
+    assert load_predictions(target, "test", "clef") == load_predictions(source, "test", "clef")
 
 
 def test_collection_resumes_successes_and_retries_errors(tmp_path, monkeypatch):

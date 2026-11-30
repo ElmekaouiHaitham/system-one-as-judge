@@ -11,7 +11,7 @@ def usage_cost(provider, usage, rates, self_hosted=False):
     if provider == "clef":
         inputs = count(usage.get("input_tokens", usage.get("prompt_tokens")))
         outputs, cached = 0, 0
-    elif provider == "modal":
+    elif provider in ("modal", "fireworks"):
         inputs = count(usage.get("prompt_tokens"))
         outputs = count(usage.get("completion_tokens"))
         cached = count((usage.get("prompt_tokens_details") or {}).get("cached_tokens", 0))
@@ -60,7 +60,7 @@ def measurement(provider, body, telemetry, rates, self_hosted=False):
         attempts.append({**attempt, **usage_cost(provider, attempt["usage"], rates, self_hosted)})
     result = body.get("result", body)
     result = result if isinstance(result, dict) else {}
-    usage = result.get("usage", {}) if provider in ("clef", "bedrock", "modal") else body.get("usageMetadata", {})
+    usage = result.get("usage", {}) if provider in ("clef", "bedrock", "modal", "fireworks") else body.get("usageMetadata", {})
     final = usage_cost(provider, usage, rates, self_hosted)
     for key in ("list_cost_usd", "cache_adjusted_cost_usd"):
         costs = [a[key] for a in attempts]

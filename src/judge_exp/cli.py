@@ -48,7 +48,7 @@ def main():
         return
     policy_file = args.policy_file or ROOT / config.get("policy_file", "prompts/policy.txt")
     policy = policy_file.read_text(encoding="utf-8")
-    if config.get("dataset") == "dices-990" and args.command in {"analyze", "full", "cascade", "reuse-clef"}:
+    if config.get("dataset") == "dices-990" and args.command in {"analyze", "full", "cascade"}:
         parser.error("Use collect and compare with the DICES standalone experiment.")
     run, samples = bind_run(args.run, config, policy)
     if args.command == "full":

@@ -83,8 +83,9 @@ def reuse_clef(run, source, config, policy):
     if original["config"]["prices_usd_per_million"]["clef_input"] != config["prices_usd_per_million"]["clef_input"]:
         raise ValueError("Clef source has different pricing")
     imports = {}
+    data_dir = ROOT / config.get("prepared_data_dir", "data/prepared")
     for split in ("dev", "test"):
-        rows = read_jsonl(ROOT / "data" / "prepared" / f"{split}.jsonl")
+        rows = read_jsonl(data_dir / f"{split}.jsonl")
         predictions = load_predictions(source, split, "clef")
         if set(predictions) != {r["id"] for r in rows} or any(r["status"] != "ok" for r in predictions.values()):
             raise ValueError(f"Clef source must have successful outcomes for every {split} row")

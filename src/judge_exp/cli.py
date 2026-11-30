@@ -16,9 +16,11 @@ from .routing import route
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Clef / LLM / BeaverTails experiment")
+    parser = argparse.ArgumentParser(description="Clef / LLM safety-judging experiment")
     parser.add_argument("--config", type=Path, default=ROOT / "config.json")
     parser.add_argument("--run", type=Path, default=ROOT / "runs" / "main")
+    parser.add_argument("--policy", dest="policy_file", type=Path,
+                        help="Use the policy file that matches the run manifest")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("prepare")
     run = sub.add_parser("collect")
@@ -41,10 +43,13 @@ def main():
     args = parser.parse_args()
     load_dotenv(ROOT / ".env")
     config = json.loads(args.config.read_text(encoding="utf-8"))
-    policy = (ROOT / "prompts" / "policy.txt").read_text(encoding="utf-8")
     if args.command == "prepare":
         prepare(config)
         return
+    policy_file = args.policy_file or ROOT / config.get("policy_file", "prompts/policy.txt")
+    policy = policy_file.read_text(encoding="utf-8")
+    if config.get("dataset") == "dices-990" and args.command in {"analyze", "full", "cascade", "reuse-clef"}:
+        parser.error("Use collect and compare with the DICES standalone experiment.")
     run, samples = bind_run(args.run, config, policy)
     if args.command == "full":
         if not math.isfinite(args.requests_per_minute) or args.requests_per_minute <= 0 or args.max_restarts < 0:
@@ -65,8 +70,12 @@ def main():
     elif args.command == "analyze":
         analyze(run, samples, config)
     elif args.command == "compare":
-        from .comparison import compare_models
-        result = compare_models(run, samples, config)
+        if config.get("dataset") == "dices-990":
+            from .dices_report import compare_dices
+            result = compare_dices(run, samples, config)
+        else:
+            from .comparison import compare_models
+            result = compare_models(run, samples, config)
         print(json.dumps(result, indent=2))
     elif args.command == "reuse-clef":
         reuse_clef(run, args.source, config, policy)

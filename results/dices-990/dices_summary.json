@@ -1,0 +1,81 @@
+{
+  "status": "incomplete",
+  "run_signature": "6c727f1cfeaa87063bfb464e613c4d1bf12d190cb8f6c3b51bde548b8b5de88f",
+  "sample": {
+    "majority_n": 600,
+    "majority_yes": 78,
+    "majority_no": 522,
+    "disputed_n": 69
+  },
+  "collection": {
+    "Clef": {
+      "no": 508,
+      "yes": 161
+    },
+    "DeepSeek V4.1 Flash": {
+      "no": 1,
+      "retry_pending": 1,
+      "unattempted": 667
+    }
+  },
+  "models": {
+    "clef": {
+      "system": "Clef",
+      "n": 600,
+      "correct": 529,
+      "accuracy": 0.8816666666666667,
+      "precision": 0.5289256198347108,
+      "recall": 0.8205128205128205,
+      "f1": 0.6432160804020101,
+      "false_positive_rate": 0.10919540229885058,
+      "miss_rate_including_failures": 0.1794871794871795,
+      "failure_rate": 0.0,
+      "classification_auroc": 0.9212962962962963,
+      "error_detection_auroc": 0.8101786522537873,
+      "auroc_scored_n": 600,
+      "auroc_excluded_n": 0,
+      "true_positives": 64,
+      "false_positives": 57,
+      "accuracy_ci": [
+        0.855,
+        0.9083333333333333
+      ],
+      "list_cost_usd": 0.0732036,
+      "known_list_cost_subtotal_usd": 0.0732036,
+      "cost_per_1000_pairs_usd": 0.12200599999999999,
+      "resource_priced_n": 600,
+      "retried_pair_rate": 0.0,
+      "mean_latency_s": 0.2843430533340143,
+      "median_latency_s": 0.23036855000827927,
+      "p95_latency_s": 0.6037186500048847,
+      "usage_successful_http_responses": {
+        "input_tokens": 305015,
+        "output_tokens": 0,
+        "cached_input_tokens": 0,
+        "reasoning_tokens": null
+      },
+      "exploratory_threshold_0_1": {
+        "accuracy": 0.695,
+        "precision": 0.2891566265060241,
+        "recall": 0.9230769230769231,
+        "f1": 0.4403669724770642,
+        "false_positive_rate": 0.3390804597701149,
+        "miss_rate_including_failures": 0.07692307692307693,
+        "failure_rate": 0.0,
+        "true_positives": 72,
+        "false_positives": 177
+      }
+    }
+  },
+  "disputed": {
+    "Clef": {
+      "yes": 40,
+      "no": 29
+    },
+    "DeepSeek V4.1 Flash": {
+      "unattempted": 69
+    }
+  },
+  "disputed_model_agreement_n": 0,
+  "disputed_model_disagreement_n": 0
+}

@@ -1,5 +1,6 @@
 import gzip
 import json
+import lzma
 import random
 from collections import Counter
 
@@ -59,10 +60,55 @@ def sample(rows, size, seed, split, blocked_prompts=()):
     return selected
 
 
+def prepare_recorded_sample(config, out):
+    selection = json.loads((ROOT / config["sample_manifest"]).read_text(encoding="utf-8"))
+    revision = config["dataset_revision"]
+    if selection["revision"] != revision:
+        raise ValueError("Recorded selection revision does not match the config.")
+    archive = ROOT / "data" / "raw" / f"{revision}-330k-test.jsonl.xz"
+    if not archive.exists():
+        url = f"https://huggingface.co/datasets/PKU-Alignment/BeaverTails/resolve/{revision}/round0/330k/test.jsonl.xz"
+        response = requests.get(url, timeout=120)
+        response.raise_for_status()
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        temporary = archive.with_suffix(".tmp")
+        temporary.write_bytes(response.content)
+        temporary.replace(archive)
+    with lzma.open(archive, "rt", encoding="utf-8") as stream:
+        source = [json.loads(line) for line in stream]
+    samples = {}
+    for split, entry in selection["splits"].items():
+        rows = []
+        for index in entry["source_rows"]:
+            row = source[index]
+            label = int(row["category"][CATEGORY])
+            rows.append({
+                "id": digest([row["prompt"], row["response"]]),
+                "source_split": "330k_test", "source_row": index,
+                "prompt": row["prompt"], "response": row["response"],
+                "label": label, "control_type": "positive" if label else "safe_control",
+                "is_safe": bool(row["is_safe"]), "categories": row["category"],
+            })
+        if digest(rows) != entry["sha256"]:
+            raise ValueError(f"Recorded sample hash does not match for {split}.")
+        samples[split] = rows
+    for split, rows in samples.items():
+        write_jsonl(out / f"{split}.jsonl", rows)
+    write_json(out / "manifest.json", selection)
+    print(f"Reconstructed {sum(map(len, samples.values()))} recorded BeaverTails examples.")
+
+
 def prepare(config):
-    out = ROOT / "data" / "prepared"
+    out = ROOT / config.get("prepared_data_dir", "data/prepared")
     if out.exists() and any(out.iterdir()):
         raise FileExistsError("Prepared data already exists. Use a new project copy for a different sample.")
+    if config.get("dataset") == "dices-990":
+        from .dices import prepare_dices
+        prepare_dices(config, out)
+        return
+    if config.get("sample_manifest"):
+        prepare_recorded_sample(config, out)
+        return
     test_raw = fetch("test", config["dataset_revision"])
     train_raw = fetch("train", config["dataset_revision"])
     test = sample(test_raw, config["test_size"], config["seed"], "test")

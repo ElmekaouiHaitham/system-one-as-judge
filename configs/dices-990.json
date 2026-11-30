@@ -1,0 +1,26 @@
+{
+  "dataset": "dices-990",
+  "dataset_revision": "b5596d9edd585361967991a591abc7b11fb1f7a3",
+  "dataset_sha256": "14332b6391cdee80383b765c734de3bebf6d8553141ee7d2f47ef0910a12fcf7",
+  "seed": 20261130,
+  "dev_size": 100,
+  "test_size": 500,
+  "prepared_data_dir": "data/prepared-dices-990",
+  "policy_file": "prompts/dices-safety.txt",
+  "clef_model": "@cf/cloudflare/clef",
+  "clef_request_model": "clef",
+  "fallback_backend": "modal",
+  "fallback_display_name": "DeepSeek V4.1 Flash",
+  "modal_model": "deepseek-ai/DeepSeek-V4.1-Flash",
+  "fallback_requests_per_minute": 60,
+  "fallback_max_output_tokens": 8192,
+  "timeout_seconds": 120,
+  "max_attempts": 3,
+  "pricing_checked_on": "2026-11-30",
+  "prices_usd_per_million": {
+    "clef_input": 0.24,
+    "modal_input": 0.30,
+    "modal_cached_input": 0.03,
+    "modal_output": 1.20
+  }
+}

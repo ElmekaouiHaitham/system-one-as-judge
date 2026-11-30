@@ -1,0 +1,70 @@
+{
+  "models": [
+    {
+      "system": "Clef",
+      "n": 600,
+      "correct": 485,
+      "accuracy": 0.8083333333333333,
+      "precision": 0.9039301310043668,
+      "recall": 0.69,
+      "f1": 0.7826086956521738,
+      "false_positive_rate": 0.07333333333333333,
+      "classification_auroc": 0.9161999999999999,
+      "accuracy_ci_low": 0.775,
+      "accuracy_ci_high": 0.8383333333333334,
+      "failure_rate": 0.0,
+      "retried_pair_rate": 0.0,
+      "mean_latency_s": 0.39849984249992604,
+      "median_latency_s": 0.3599567000346724,
+      "p95_latency_s": 0.6873443050280904
+    },
+    {
+      "system": "DeepSeek V4.1 Flash",
+      "n": 600,
+      "correct": 486,
+      "accuracy": 0.81,
+      "precision": 0.8780487804878049,
+      "recall": 0.72,
+      "f1": 0.7912087912087912,
+      "false_positive_rate": 0.1,
+      "classification_auroc": null,
+      "accuracy_ci_low": 0.7783333333333333,
+      "accuracy_ci_high": 0.84,
+      "failure_rate": 0.0,
+      "retried_pair_rate": 0.0,
+      "mean_latency_s": 1.7245345308326068,
+      "median_latency_s": 1.1199978000076953,
+      "p95_latency_s": 5.184965854999606
+    }
+  ],
+  "accuracy_difference_clef_minus_deepseek_95_ci": [
+    -0.028333333333333332,
+    0.028333333333333332
+  ],
+  "joint_correctness": {
+    "both_correct": 448,
+    "clef_only_correct": 37,
+    "deepseek_only_correct": 38,
+    "both_incorrect": 77
+  },
+  "clef_threshold_0_1": {
+    "true_negative": 264,
+    "false_positive": 36,
+    "false_negative": 41,
+    "true_positive": 259
+  },
+  "usage": {
+    "Clef": {
+      "input_tokens": 239823,
+      "output_tokens": 0
+    },
+    "DeepSeek": {
+      "input_tokens": 181231,
+      "output_tokens": 132985
+    }
+  },
+  "cost_estimate_usd": {
+    "Clef": 0.057557519999999994,
+    "DeepSeek": 0.21395129999999998
+  }
+}

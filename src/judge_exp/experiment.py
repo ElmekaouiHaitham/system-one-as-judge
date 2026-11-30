@@ -10,7 +10,8 @@ from .rate_limit import RateLimiter
 def bind_run(run, config, policy):
     run = Path(run)
     run.mkdir(parents=True, exist_ok=True)
-    samples = {s: read_jsonl(ROOT / "data" / "prepared" / f"{s}.jsonl") for s in ["dev", "test"]}
+    data_dir = ROOT / config.get("prepared_data_dir", "data/prepared")
+    samples = {s: read_jsonl(data_dir / f"{s}.jsonl") for s in ["dev", "test"]}
     spec = {"config": config, "policy": policy, "measurement_version": 2,
             "sample_hashes": {s: digest(rows) for s, rows in samples.items()}}
     signature = digest(spec)
